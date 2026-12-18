@@ -1,0 +1,83 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build ISO and publish GitHub release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Cache downloaded upstream sources
+        uses: actions/cache@v4
+        with:
+          path: build/downloads
+          key: pika-downloads-${{ hashFiles('build.sh', 'versions.env') }}
+          restore-keys: |
+            pika-downloads-
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison flex libelf-dev libdw-dev libssl-dev xorriso \
+            grub-pc-bin grub-efi-amd64-bin mtools qemu-system-x86 cpio \
+            build-essential curl xz-utils
+
+      - name: Build Pika Linux ISO
+        timeout-minutes: 45
+        env:
+          JOBS: "4"
+        run: |
+          chmod +x ./build.sh
+          ./build.sh
+          ls -lh build/*.iso
+
+      - name: Generate SHA256 checksum
+        run: |
+          (cd build && sha256sum pika-linux-*-x86_64.iso) | tee SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          cat > release-notes.md <<EOF
+          ## Pika Linux ${TAG}
+
+          A from-scratch, tiny x86_64 Linux distro: custom Linux 6.12 LTS
+          kernel, static BusyBox 1.36.1 userland, our own C init
+          (\`pika-init\`, PID 1), initramfs rootfs, \`pika-pkg\` package
+          manager, and a GRUB BIOS+UEFI ISO. No Debian/Ubuntu/Arch base.
+
+          > **Alpha, unsigned, not a daily driver yet.** No GUI, no Wi-Fi
+          > firmware, no systemd, no loadable kernel modules. Verify the
+          > SHA256 checksum in \`SHA256SUMS.txt\` and run it in QEMU:
+          >
+          > \`\`\`sh
+          > qemu-system-x86_64 -cdrom pika-linux-0.1.0-x86_64.iso -m 512M
+          > \`\`\`
+          >
+          > \`pika-install\` must only be tested on a disk image, never on
+          > a host disk.
+
+          See the README and CHANGELOG.md in the repository for details
+          and licenses (our code MIT; kernel and BusyBox GPL-2.0; GRUB
+          GPL-3.0).
+          EOF
+          gh release create "${TAG}" \
+            build/pika-linux-*-x86_64.iso \
+            SHA256SUMS.txt \
+            --title "Pika Linux ${TAG}" \
+            --notes-file release-notes.md
