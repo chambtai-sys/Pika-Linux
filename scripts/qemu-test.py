@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ISO = os.path.join(ROOT, "build/pika-linux-0.1.0-x86_64.iso")
 LOG = os.path.join(ROOT, "docs/boot-log.txt")
 SHOT = os.path.join(ROOT, "docs/screenshots/qemu-boot.png")
-TIMEOUT = 120
+TIMEOUT = int(os.environ.get("PIKA_BOOT_TIMEOUT", "300"))  # CI runners have no KVM; TCG boot is slow
 
 COMMANDS = [
     "uname -a",
@@ -85,7 +85,7 @@ def boot_serial(use_iso=True):
                         break
                 time.sleep(0.2)
             time.sleep(0.3)
-        if not wait_for("PIKA_BOOT_TEST_OK", 20):
+        if not wait_for("PIKA_BOOT_TEST_OK", 60):
             print("marker not seen"); ok = False
         time.sleep(1)
     finally:
