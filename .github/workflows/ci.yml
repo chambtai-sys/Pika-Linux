@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-boot:
+    name: Build ISO and QEMU smoke boot
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Cache downloaded upstream sources
+        uses: actions/cache@v4
+        with:
+          path: build/downloads
+          key: pika-downloads-${{ hashFiles('build.sh', 'versions.env') }}
+          restore-keys: |
+            pika-downloads-
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison flex libelf-dev libdw-dev libssl-dev xorriso \
+            grub-pc-bin grub-efi-amd64-bin mtools qemu-system-x86 cpio \
+            build-essential curl xz-utils
+
+      - name: Build Pika Linux ISO
+        timeout-minutes: 45
+        env:
+          JOBS: "4"
+        run: |
+          chmod +x ./build.sh
+          ./build.sh
+          ls -lh build/*.iso
+
+      - name: QEMU smoke boot (serial console)
+        timeout-minutes: 10
+        run: |
+          ls -lh build/pika-linux-*-x86_64.iso
+          timeout 300 python3 scripts/qemu-test.py --iso
+          cp docs/boot-log.txt boot.log
+          echo "----- boot.log (tail) -----"
+          tail -n 100 boot.log
+          echo "---------------------------"
+          grep -qi "pika" boot.log
+          grep -q "PIKA_BOOT_TEST_OK" boot.log
+          grep -Eq '(^|[[:space:]])[#\$][[:space:]]*$|login:|pika@|root@' boot.log
+
+      - name: Upload ISO and boot log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pika-linux-iso-and-boot-log
+          path: |
+            build/*.iso
+            boot.log
+          if-no-files-found: warn
+          retention-days: 14
