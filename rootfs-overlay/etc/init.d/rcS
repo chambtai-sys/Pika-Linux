@@ -1,0 +1,36 @@
+#!/bin/sh
+# /etc/init.d/rcS - Pika Linux boot script, run by pika-init (PID 1)
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+echo "[rcS] Pika Linux booting..."
+
+# Virtual filesystems are already mounted by pika-init; mount -a picks
+# up anything extra from /etc/fstab (e.g. an installed root's entries).
+# Failures here are non-fatal (already-mounted entries return EBUSY).
+mount -a 2>/dev/null || true
+
+# Seed runtime directories (tmpfs /run is empty at boot)
+mkdir -p /run /tmp /var/run /var/log /var/lib/pika-pkg /var/tmp
+chmod 1777 /tmp /var/tmp 2>/dev/null || true
+ln -sf /run /var/run 2>/dev/null || true
+
+# Hostname (pika-init already set it; re-apply in case /etc changed)
+if [ -f /etc/hostname ]; then
+    hostname "$(cat /etc/hostname)" 2>/dev/null || true
+fi
+
+# Loopback
+ip link set lo up 2>/dev/null || ifconfig lo up 2>/dev/null || true
+ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true
+
+# Networking in the background so a slow/absent DHCP server
+# never blocks the login shell.
+if [ -x /etc/init.d/network ]; then
+    /etc/init.d/network >/var/log/network.log 2>&1 &
+fi
+
+# Entropy / misc niceties if available
+[ -e /dev/urandom ] && cat /dev/urandom >/dev/null 2>&1 &
+dmesg -n 1 2>/dev/null || true
+
+echo "[rcS] done, handing over to shell"

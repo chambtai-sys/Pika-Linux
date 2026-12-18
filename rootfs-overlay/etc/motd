@@ -1,0 +1,14 @@
+  /\_/\
+ ( o.o )  Welcome to Pika Linux 0.1.0!
+  > ^ <   A tiny distro built from scratch: custom kernel,
+          static BusyBox, pika-init as PID 1.
+
+  Tips:
+    pika-pkg list        see installed packages
+    pika-pkg search      see packages you can install
+    pika-net status      check networking
+    pika-install /dev/sdX   install Pika Linux to a disk
+    poweroff / reboot    shut down or restart
+
+  You are root on the live system. Have fun, break things,
+  reboot, and they will be exactly as you left them.

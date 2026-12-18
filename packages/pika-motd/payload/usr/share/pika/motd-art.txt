@@ -1,0 +1,5 @@
+   /\_/\      /\_/\      /\_/\
+  ( o.o )    ( -.- )    ( ^.^ )
+   > ^ <      > ^ <      > ^ <
+  Pika Linux - small system, big cat energy.
+  Tip: cat /usr/share/pika/motd-art.txt whenever you need a smile.

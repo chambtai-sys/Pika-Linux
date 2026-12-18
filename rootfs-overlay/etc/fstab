@@ -1,0 +1,9 @@
+# <device>  <mountpoint>  <type>  <options>          <dump> <pass>
+proc        /proc         proc    nosuid,noexec,nodev 0      0
+sysfs       /sys          sysfs   nosuid,noexec,nodev 0      0
+devtmpfs    /dev          devtmpfs nosuid             0      0
+tmpfs       /run          tmpfs   nosuid,nodev,mode=0755 0   0
+tmpfs       /tmp          tmpfs   nosuid,nodev,mode=1777 0   0
+# Root filesystem is mounted by the kernel (root=... on the cmdline).
+# pika-install rewrites/adds a line like:
+# UUID=<root-uuid>  /  ext4  defaults  0 1

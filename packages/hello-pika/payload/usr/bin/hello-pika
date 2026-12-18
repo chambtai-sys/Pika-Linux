@@ -1,0 +1,12 @@
+#!/bin/sh
+# hello-pika - example Pika Linux package
+name="${1:-friend}"
+cat <<EOF
+  /\_/\\ 
+ ( o.o )  Hello, $name! Welcome to Pika Linux.
+  > ^ <
+EOF
+if [ -f /etc/os-release ]; then
+    . /etc/os-release
+    echo "Running: ${PRETTY_NAME:-Pika Linux} on $(uname -s) $(uname -r) ($(uname -m))"
+fi

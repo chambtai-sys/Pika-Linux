@@ -1,0 +1,161 @@
+#!/bin/sh
+# pika-pkg - tiny package manager for Pika Linux
+#
+# Package format: <name>-<version>.tar.gz containing
+#     manifest          key=value lines: name, version, description
+#     payload/          file tree mirroring / (payload/usr/bin/foo -> /usr/bin/foo)
+# Optional sidecar <name>-<version>.tar.gz.sha256 is verified if present.
+#
+# State: $PIKA_ROOT/var/lib/pika-pkg/<name>.manifest  (copy of manifest)
+#        $PIKA_ROOT/var/lib/pika-pkg/<name>.files     (installed paths, one per line)
+# Repo:  $PIKA_PKG_REPO (default $PIKA_ROOT/usr/share/pika/packages)
+#
+# Env: PIKA_ROOT overrides the install root (default /) - for testing.
+set -eu
+
+ROOT="${PIKA_ROOT:-/}"
+ROOT="${ROOT%/}"; [ -n "$ROOT" ] || ROOT=""
+DB="$ROOT/var/lib/pika-pkg"
+REPO="${PIKA_PKG_REPO:-$ROOT/usr/share/pika/packages}"
+
+die() { echo "pika-pkg: error: $*" >&2; exit 1; }
+usage() {
+    cat <<EOF
+usage: pika-pkg <command> [args]
+  install <pkg.tar.gz|name>   install a package file, or a name from the repo
+  remove  <name>              remove an installed package
+  list                        list installed packages
+  info    <name>              show manifest of an installed package
+  search  [pattern]           list packages available in $REPO
+EOF
+}
+
+manifest_field() { # file field
+    sed -n "s/^$2=//p" "$1" | head -n 1
+}
+
+verify_sha256() { # tarball
+    sidecar="$1.sha256"
+    [ -f "$sidecar" ] || return 0
+    command -v sha256sum >/dev/null 2>&1 || die "sha256sum not available to verify $1"
+    expected=$(awk '{print $1}' "$sidecar" | head -n 1)
+    actual=$(sha256sum "$1" | awk '{print $1}')
+    [ "$expected" = "$actual" ] || die "sha256 mismatch for $1 (expected $expected, got $actual)"
+    echo "sha256 ok: $1"
+}
+
+find_in_repo() { # name -> path of newest-looking tarball in repo
+    for f in "$REPO/$1"-*.tar.gz "$REPO/$1".tar.gz; do
+        [ -f "$f" ] && { echo "$f"; return 0; }
+    done
+    return 1
+}
+
+cmd_install() {
+    [ $# -ge 1 ] || die "install: missing package (file or name)"
+    pkg="$1"
+    if [ ! -f "$pkg" ]; then
+        pkg=$(find_in_repo "$1") || die "package '$1' not found as file or in repo $REPO"
+    fi
+    verify_sha256 "$pkg"
+    tmp=$(mktemp -d) || die "mktemp failed"
+    trap 'rm -rf "$tmp"' EXIT INT TERM
+    tar -xzf "$pkg" -C "$tmp" || die "cannot extract $pkg (not a .tar.gz?)"
+    [ -f "$tmp/manifest" ] || die "$pkg: no manifest at top level"
+    [ -d "$tmp/payload" ]  || die "$pkg: no payload/ directory"
+    name=$(manifest_field "$tmp/manifest" name)
+    version=$(manifest_field "$tmp/manifest" version)
+    [ -n "$name" ] || die "$pkg: manifest missing name="
+    case "$name" in */*|*..*) die "invalid package name '$name'";; esac
+    if [ -f "$DB/$name.manifest" ]; then
+        old=$(manifest_field "$DB/$name.manifest" version)
+        echo "pika-pkg: upgrading $name $old -> ${version:-?}"
+        cmd_remove "$name" >/dev/null
+    fi
+    mkdir -p "$DB" "$ROOT"
+    # Record file list (relative paths) before copying
+    (cd "$tmp/payload" && find . -type f -o -type l | sed 's|^\./||' | sort) > "$DB/$name.files"
+    # Refuse path traversal in payload
+    if grep -q '^\.\.' "$DB/$name.files"; then
+        rm -f "$DB/$name.files"; die "$pkg: payload contains .. paths, refusing"
+    fi
+    # Copy payload into root, preserving modes where tar allows
+    (cd "$tmp/payload" && tar -cf - .) | (cd "${ROOT:-/}" && tar -oxf -) \
+        || die "failed copying payload to ${ROOT:-/}"
+    cp "$tmp/manifest" "$DB/$name.manifest"
+    count=$(wc -l < "$DB/$name.files" | tr -d ' ')
+    echo "installed $name ${version:-} ($count files)"
+    rm -rf "$tmp"; trap - EXIT INT TERM
+}
+
+cmd_remove() {
+    [ $# -ge 1 ] || die "remove: missing package name"
+    name="$1"
+    [ -f "$DB/$name.manifest" ] || die "package '$name' is not installed"
+    if [ -f "$DB/$name.files" ]; then
+        # Delete files, then prune now-empty dirs (deepest first, best effort)
+        while IFS= read -r rel; do
+            [ -n "$rel" ] && rm -f "$ROOT/$rel"
+        done < "$DB/$name.files"
+        sort -r "$DB/$name.files" | while IFS= read -r rel; do
+            d=$(dirname "$rel")
+            while [ "$d" != "." ] && [ "$d" != "/" ]; do
+                rmdir "$ROOT/$d" 2>/dev/null || break
+                d=$(dirname "$d")
+            done
+        done
+    fi
+    rm -f "$DB/$name.manifest" "$DB/$name.files"
+    echo "removed $name"
+}
+
+cmd_list() {
+    [ -d "$DB" ] || return 0
+    found=0
+    for m in "$DB"/*.manifest; do
+        [ -f "$m" ] || continue
+        found=1
+        printf '%s %s - %s\n' "$(manifest_field "$m" name)" \
+            "$(manifest_field "$m" version)" "$(manifest_field "$m" description)"
+    done
+    [ "$found" = 1 ] || echo "(no packages installed)"
+}
+
+cmd_info() {
+    [ $# -ge 1 ] || die "info: missing package name"
+    [ -f "$DB/$1.manifest" ] || die "package '$1' is not installed"
+    cat "$DB/$1.manifest"
+    if [ -f "$DB/$1.files" ]; then
+        echo "files:"
+        sed 's|^|  /|' "$DB/$1.files"
+    fi
+}
+
+cmd_search() {
+    pattern="${1:-}"
+    [ -d "$REPO" ] || die "repo directory $REPO does not exist"
+    found=0
+    for f in "$REPO"/*.tar.gz; do
+        [ -f "$f" ] || continue
+        base=$(basename "$f")
+        case "$base" in *"$pattern"*) ;; *) continue;; esac
+        found=1
+        # Peek at the manifest without extracting everything
+        desc=$(tar -xzOf "$f" ./manifest 2>/dev/null | sed -n 's/^description=//p' | head -n1)
+        [ -n "$desc" ] || desc=$(tar -xzOf "$f" manifest 2>/dev/null | sed -n 's/^description=//p' | head -n1)
+        printf '%s - %s\n' "$base" "${desc:-no description}"
+    done
+    [ "$found" = 1 ] || echo "(no packages found in $REPO)"
+}
+
+[ $# -ge 1 ] || { usage >&2; exit 1; }
+cmd="$1"; shift
+case "$cmd" in
+    install) cmd_install "$@" ;;
+    remove|uninstall) cmd_remove "$@" ;;
+    list)    cmd_list "$@" ;;
+    info)    cmd_info "$@" ;;
+    search)  cmd_search "$@" ;;
+    -h|--help|help) usage ;;
+    *) echo "pika-pkg: unknown command '$cmd'" >&2; usage >&2; exit 1 ;;
+esac

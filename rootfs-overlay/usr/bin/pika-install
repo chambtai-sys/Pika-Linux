@@ -1,0 +1,245 @@
+#!/bin/sh
+# pika-install - install Pika Linux to a target disk
+#
+#   pika-install [--dry-run] [--tarball rootfs.tar.gz] <target-disk>
+#   e.g. pika-install /dev/sda
+#
+# SAFETY (this tool ERASES the target disk):
+#   * target must be given explicitly - there is no default
+#   * you must type the target path back to confirm
+#   * refuses if any partition of the target is mounted
+#   * refuses if the target holds the currently running root filesystem
+#   * --dry-run prints the full plan and touches nothing
+#
+# What it does:
+#   1. partition: GPT with a 512MiB EFI System Partition (FAT32) +
+#      rest-of-disk ext4 root   [sfdisk if present, else fdisk]
+#   2. mkfs.vfat / mkfs.ext4
+#   3. copy rootfs (live / by default, or --tarball) to the new root,
+#      excluding virtual filesystems (/proc /sys /dev /run /tmp)
+#   4. write /etc/fstab with the new root UUID
+#   5. install GRUB: x86_64-efi to the ESP and/or i386-pc to the MBR,
+#      whichever tools are present; write grub.cfg booting
+#      /boot/vmlinuz with root=PARTUUID=<root-partition>
+#      (+ initrd /boot/initramfs.cpio.gz if present)
+#
+# Only ever test this against a QEMU disk image, never a host disk.
+set -eu
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+DRY_RUN=0
+TARBALL=""
+TARGET=""
+
+die() { echo "pika-install: error: $*" >&2; exit 1; }
+say() { echo "[pika-install] $*"; }
+# run: execute, or just print in dry-run mode
+run() {
+    if [ "$DRY_RUN" = 1 ]; then echo "  + $*"; else echo "  + $*"; "$@"; fi
+}
+
+usage() {
+    cat <<EOF
+usage: pika-install [--dry-run] [--tarball rootfs.tar.gz] <target-disk>
+  <target-disk>   whole disk to ERASE and install to, e.g. /dev/sda /dev/vda
+  --dry-run       print the plan, change nothing
+  --tarball FILE  install rootfs from tarball instead of the live system
+EOF
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY_RUN=1; shift ;;
+        --tarball) [ $# -ge 2 ] || die "--tarball needs a file"; TARBALL="$2"; shift 2 ;;
+        -h|--help) usage; exit 0 ;;
+        -*) die "unknown option '$1'" ;;
+        *) [ -z "$TARGET" ] || die "multiple targets given"; TARGET="$1"; shift ;;
+    esac
+done
+
+[ -n "$TARGET" ] || { usage >&2; die "no target disk given (refusing to guess)"; }
+[ -b "$TARGET" ] || die "'$TARGET' is not a block device"
+[ "$(id -u)" = 0 ] || die "must run as root"
+[ -z "$TARBALL" ] || [ -f "$TARBALL" ] || die "tarball '$TARBALL' not found"
+
+# Partition naming: /dev/sda -> sda1, /dev/nvme0n1 -> nvme0n1p1, /dev/mmcblk0 -> mmcblk0p1
+case "$TARGET" in
+    *[0-9]) P="${TARGET}p" ;;
+    *)      P="$TARGET" ;;
+esac
+ESP="${P}1"
+ROOTPART="${P}2"
+
+# --- Safety checks -----------------------------------------------------------
+# 1. Refuse if anything on the target is mounted
+if grep -q "^$TARGET" /proc/mounts 2>/dev/null; then
+    grep "^$TARGET" /proc/mounts >&2 || true
+    die "$TARGET (or a partition of it) is mounted - unmount it first"
+fi
+# 2. Refuse if the target backs the running root filesystem
+root_src=$(awk '$2 == "/" {print $1; exit}' /proc/mounts 2>/dev/null || true)
+case "$root_src" in
+    "$TARGET"*) die "$TARGET holds the running root filesystem ($root_src) - refusing" ;;
+esac
+# Also resolve via /dev/root symlink if present
+if [ -e /dev/root ]; then
+    real_root=$(readlink -f /dev/root 2>/dev/null || true)
+    case "$real_root" in
+        "$TARGET"*) die "$TARGET holds the running root filesystem ($real_root) - refusing" ;;
+    esac
+fi
+
+# --- Plan --------------------------------------------------------------------
+say "target disk : $TARGET  (ALL DATA ON IT WILL BE ERASED)"
+say "  partition 1: $ESP  512MiB FAT32 EFI System Partition"
+say "  partition 2: $ROOTPART  ext4 root filesystem (rest of disk)"
+say "rootfs source: ${TARBALL:-live system (/)}"
+command -v grub-install >/dev/null 2>&1 \
+    && say "bootloader  : GRUB ($(grub-install --version 2>/dev/null | head -n1))" \
+    || say "bootloader  : WARNING grub-install not found - disk may not boot"
+[ "$DRY_RUN" = 1 ] && say "DRY RUN: nothing will be changed"
+
+if [ "$DRY_RUN" = 0 ]; then
+    printf 'Type the target path (%s) to confirm erasing it: ' "$TARGET"
+    read -r confirm
+    [ "$confirm" = "$TARGET" ] || die "confirmation did not match - aborting, nothing changed"
+fi
+
+# --- Partition ---------------------------------------------------------------
+say "partitioning $TARGET (GPT)..."
+if command -v sfdisk >/dev/null 2>&1; then
+    if [ "$DRY_RUN" = 1 ]; then
+        echo "  + sfdisk $TARGET  (GPT: 512M ESP type=U, rest Linux type=L)"
+    else
+        sfdisk "$TARGET" <<EOF
+label: gpt
+size=512M, type=U, name="EFI System"
+type=L, name="Pika Linux root"
+EOF
+    fi
+elif command -v fdisk >/dev/null 2>&1; then
+    if [ "$DRY_RUN" = 1 ]; then
+        echo "  + fdisk $TARGET  (GPT: 512M ESP, rest Linux)"
+    else
+        # g=new GPT, n=partition, t=type (1=EFI System), w=write
+        printf 'g\nn\n1\n\n+512M\nt\n1\nn\n2\n\n\nw\n' | fdisk "$TARGET"
+    fi
+else
+    die "neither sfdisk nor fdisk available - cannot partition"
+fi
+run sync
+# Let the kernel re-read the partition table
+command -v partprobe >/dev/null 2>&1 && run partprobe "$TARGET" || true
+[ "$DRY_RUN" = 1 ] || sleep 1
+
+# --- Filesystems -------------------------------------------------------------
+say "creating filesystems..."
+if command -v mkfs.vfat >/dev/null 2>&1; then
+    run mkfs.vfat -F 32 -n PIKA-EFI "$ESP"
+elif command -v mkfs.fat >/dev/null 2>&1; then
+    run mkfs.fat -F 32 -n PIKA-EFI "$ESP"
+else
+    say "WARNING: mkfs.vfat not found - ESP left unformatted, UEFI boot unavailable"
+fi
+[ "$DRY_RUN" = 1 ] || command -v mkfs.ext4 >/dev/null 2>&1 || die "mkfs.ext4 not available (install e2fsprogs; not in the live ISO yet)"
+run mkfs.ext4 -F -L pika-root "$ROOTPART"
+
+# --- Copy rootfs -------------------------------------------------------------
+MNT=$(mktemp -d /tmp/pika-install.XXXXXX)
+ESPMNT="$MNT/boot/efi"
+cleanup() {
+    umount "$ESPMNT" 2>/dev/null || true
+    umount "$MNT" 2>/dev/null || true
+    rmdir "$MNT" 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+
+say "mounting $ROOTPART on $MNT"
+run mount "$ROOTPART" "$MNT"
+run mkdir -p "$ESPMNT"
+run mount "$ESP" "$ESPMNT" || say "WARNING: could not mount ESP"
+
+say "copying rootfs..."
+if [ -n "$TARBALL" ]; then
+    run tar -xzf "$TARBALL" -C "$MNT"
+else
+    # Copy the live system, skipping virtual/runtime filesystems.
+    # tar with explicit top-level dirs avoids recursing into $MNT itself.
+    if [ "$DRY_RUN" = 1 ]; then
+        echo "  + tar copy of / (bin etc home lib root sbin usr var) -> $MNT"
+    else
+        (cd / && tar -cf - bin etc home lib root sbin usr var 2>/dev/null) \
+            | (cd "$MNT" && tar -xf -)
+        mkdir -p "$MNT/proc" "$MNT/sys" "$MNT/dev" "$MNT/run" "$MNT/tmp" "$MNT/boot/efi"
+        chmod 1777 "$MNT/tmp"
+    fi
+fi
+
+# Kernel + initramfs into /boot if the live system carries them
+for f in /boot/vmlinuz /boot/bzImage; do
+    [ -f "$f" ] && run cp "$f" "$MNT/boot/vmlinuz" && break
+done
+for f in /boot/initramfs.cpio.gz /boot/initrd.img; do
+    [ -f "$f" ] && run cp "$f" "$MNT/boot/initramfs.cpio.gz" && break
+done
+[ "$DRY_RUN" = 1 ] || [ -f "$MNT/boot/vmlinuz" ] \
+    || say "WARNING: no kernel found in /boot - copy vmlinuz there before rebooting"
+
+# --- fstab + grub.cfg --------------------------------------------------------
+root_uuid=""; root_partuuid=""
+if command -v blkid >/dev/null 2>&1 && [ "$DRY_RUN" = 0 ]; then
+    root_uuid=$(blkid -s UUID -o value "$ROOTPART" 2>/dev/null || true)
+    root_partuuid=$(blkid -s PARTUUID -o value "$ROOTPART" 2>/dev/null || true)
+fi
+say "writing /etc/fstab (root UUID=${root_uuid:-<dry-run>})"
+if [ "$DRY_RUN" = 0 ]; then
+    mkdir -p "$MNT/etc"
+    cat > "$MNT/etc/fstab" <<EOF
+# /etc/fstab - written by pika-install
+UUID=$root_uuid  /          ext4     defaults            0 1
+proc             /proc      proc     nosuid,noexec,nodev 0 0
+sysfs            /sys       sysfs    nosuid,noexec,nodev 0 0
+devtmpfs         /dev       devtmpfs nosuid              0 0
+tmpfs            /run       tmpfs    nosuid,nodev,mode=0755 0 0
+tmpfs            /tmp       tmpfs    nosuid,nodev,mode=1777 0 0
+EOF
+fi
+
+root_arg="root=PARTUUID=${root_partuuid:-<dry-run>}"
+[ -n "$root_partuuid" ] || root_arg="root=$ROOTPART"
+say "writing grub.cfg ($root_arg)"
+if [ "$DRY_RUN" = 0 ]; then
+    mkdir -p "$MNT/boot/grub"
+    {
+        echo 'set timeout=3'
+        echo 'set default=0'
+        echo 'menuentry "Pika Linux 0.1.0" {'
+        echo "    linux /boot/vmlinuz $root_arg rw console=tty0 console=ttyS0,115200"
+        [ -f "$MNT/boot/initramfs.cpio.gz" ] && echo '    initrd /boot/initramfs.cpio.gz'
+        echo '}'
+    } > "$MNT/boot/grub/grub.cfg"
+fi
+
+# --- GRUB --------------------------------------------------------------------
+if command -v grub-install >/dev/null 2>&1; then
+    # UEFI (needs ESP mounted at $MNT/boot/efi)
+    if grub-install --help 2>&1 | grep -q x86_64-efi || [ -d /usr/lib/grub/x86_64-efi ]; then
+        say "installing GRUB (x86_64-efi)..."
+        run grub-install --target=x86_64-efi --efi-directory="$ESPMNT" \
+            --boot-directory="$MNT/boot" --removable --no-nvram \
+            || say "WARNING: UEFI GRUB install failed"
+    fi
+    # BIOS (needs i386-pc modules; harmless to attempt, warn on failure)
+    if [ -d /usr/lib/grub/i386-pc ]; then
+        say "installing GRUB (i386-pc / BIOS)..."
+        run grub-install --target=i386-pc --boot-directory="$MNT/boot" "$TARGET" \
+            || say "WARNING: BIOS GRUB install failed"
+    fi
+else
+    say "WARNING: grub-install not found - skipping bootloader (disk will not boot standalone)"
+fi
+
+run sync
+say "done. Pika Linux installed to $TARGET"
+say "remove the install media and reboot. First boot: root, no password."
+[ "$DRY_RUN" = 1 ] && say "(dry run - nothing was actually changed)"

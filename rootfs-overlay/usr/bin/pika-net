@@ -1,0 +1,50 @@
+#!/bin/sh
+# pika-net - networking helper for Pika Linux
+set -eu
+IFACE="${PIKA_IFACE:-eth0}"
+
+usage() {
+    cat <<EOF
+usage: pika-net <command>
+  status     show interfaces, addresses, routes and DNS
+  dhcp       (re)run DHCP on $IFACE (PIKA_IFACE to override)
+  ping-test  ping gateway (if known) and 1.1.1.1, resolve a name
+EOF
+}
+
+cmd_status() {
+    echo "== interfaces =="
+    ip -brief addr 2>/dev/null || ip addr 2>/dev/null || ifconfig -a
+    echo; echo "== routes =="
+    ip route 2>/dev/null || route -n 2>/dev/null || true
+    echo; echo "== DNS (/etc/resolv.conf) =="
+    cat /etc/resolv.conf 2>/dev/null || echo "(none)"
+}
+
+cmd_dhcp() {
+    [ -x /etc/init.d/network ] || { echo "pika-net: /etc/init.d/network missing" >&2; exit 1; }
+    PIKA_IFACE="$IFACE" /etc/init.d/network
+    cmd_status
+}
+
+cmd_ping_test() {
+    gw=$(ip route 2>/dev/null | awk '/^default/ {print $3; exit}')
+    if [ -n "${gw:-}" ]; then
+        echo "pinging gateway $gw ..."
+        ping -c 3 -W 2 "$gw" || echo "gateway unreachable"
+    else
+        echo "no default gateway configured"
+    fi
+    echo "pinging 1.1.1.1 ..."
+    ping -c 3 -W 2 1.1.1.1 || echo "internet unreachable (check DHCP: pika-net dhcp)"
+    echo "resolving example.com ..."
+    nslookup example.com 2>/dev/null || ping -c 1 -W 2 example.com || echo "DNS resolution failed"
+}
+
+case "${1:-status}" in
+    status) cmd_status ;;
+    dhcp) cmd_dhcp ;;
+    ping-test|ping) cmd_ping_test ;;
+    -h|--help|help) usage ;;
+    *) echo "pika-net: unknown command '$1'" >&2; usage >&2; exit 1 ;;
+esac

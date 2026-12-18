@@ -1,0 +1,34 @@
+# /etc/profile - Pika Linux login shell setup (BusyBox ash)
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export HOME="${HOME:-/root}"
+export TERM="${TERM:-linux}"
+export EDITOR=vi
+export PAGER=less
+
+# pika@hostname:/path$
+PS1='pika@\h:\w\$ '
+export PS1
+
+alias ll='ls -la'
+alias la='ls -A'
+alias l='ls -CF'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias grep='grep --color=auto 2>/dev/null || grep'
+alias df='df -h'
+alias free='free -h 2>/dev/null || free'
+
+# Shutdown helpers: talk to pika-init (PID 1) via its control FIFO.
+# Falls back to signalling PID 1 if the FIFO is not there.
+poweroff() {
+    if [ -p /run/pika-init.fifo ]; then echo poweroff > /run/pika-init.fifo;
+    else kill -TERM 1; fi
+}
+reboot() {
+    if [ -p /run/pika-init.fifo ]; then echo reboot > /run/pika-init.fifo;
+    else kill -INT 1; fi
+}
+halt() { poweroff; }
+
+# Welcome banner on every login shell (serial + tty1)
+[ -f /etc/motd ] && cat /etc/motd

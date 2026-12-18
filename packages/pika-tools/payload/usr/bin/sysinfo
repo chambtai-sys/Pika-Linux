@@ -1,0 +1,11 @@
+#!/bin/sh
+# sysinfo - one-screen system summary (pika-tools)
+echo "  /\_/\   $(cat /etc/hostname 2>/dev/null || hostname)"
+echo " ( o.o )  $(sed -n 's/^PRETTY_NAME=//p' /etc/os-release 2>/dev/null | tr -d '"')"
+echo "  > ^ <   kernel $(uname -r) ($(uname -m))"
+echo
+echo "uptime : $(uptime 2>/dev/null || cat /proc/uptime)"
+echo "memory :"; free -h 2>/dev/null || head -n 3 /proc/meminfo
+echo "disk   :"; df -h / 2>/dev/null
+echo "net    :"; ip -brief addr 2>/dev/null || ifconfig 2>/dev/null | head -n 5
+echo "pkgs   : $(ls /var/lib/pika-pkg/*.manifest 2>/dev/null | wc -l) installed (pika-pkg list)"

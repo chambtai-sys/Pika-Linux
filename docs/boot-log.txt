@@ -1,0 +1,85 @@
+
+  /\_/\   Pika Linux 0.1.0
+ ( o.o )  tiny, friendly, yours
+  > ^ <
+
+  /\_/\
+ ( o.o )  Welcome to Pika Linux 0.1.0!
+  > ^ <   A tiny distro built from scratch: custom kernel,
+          static BusyBox, pika-init as PID 1.
+
+  Tips:
+    pika-pkg list        see installed packages
+    pika-pkg search      see packages you can install
+    pika-net status      check networking
+    pika-install /dev/sdX   install Pika Linux to a disk
+    poweroff / reboot    shut down or restart
+
+  You are root on the live system. Have fun, break things,
+  reboot, and they will be exactly as you left them.
+[pika-init] running /etc/init.d/rcS
+[rcS] Pika Linux booting...
+[rcS] done, handing over to shell
+[pika-init] starting login shells on console and tty1
+  /\_/\
+ ( o.o )  Welcome to Pika Linux 0.1.0!
+  > ^ <   A tiny distro built from scratch: custom kernel,
+          static BusyBox, pika-init as PID 1.
+
+  Tips:
+    pika-pkg list        see installed packages
+    pika-pkg search      see packages you can install
+    pika-net status      check networking
+    pika-install /dev/sdX   install Pika Linux to a disk
+    poweroff / reboot    shut down or restart
+
+  You are root on the live system. Have fun, break things,
+  reboot, and they will be exactly as you left them.
+pika@pika:/# uname -a
+Linux pika 6.12.122-pika #2 SMP Fri Dec 18 22:59:15 UTC 2026 x86_64 GNU/Linux
+pika@pika:/# cat /etc/os-release
+NAME="Pika Linux"
+ID=pika
+VERSION="0.1.0"
+VERSION_ID=0.1.0
+PRETTY_NAME="Pika Linux 0.1.0"
+HOME_URL=https://github.com/chambtai-sys/Pika-Linux
+pika@pika:/# hostname
+pika
+pika@pika:/# pika-pkg list
+hello-pika 0.1.0 - Friendly greeting from the Pika cat
+pika@pika:/# pika-pkg search
+hello-pika-0.1.0.tar.gz - Friendly greeting from the Pika cat
+pika-motd-0.1.0.tar.gz - Extra ASCII-art MOTD banners for Pika Linux
+pika-tools-0.1.0.tar.gz - Small helper scripts: sysinfo and friends
+pika@pika:/# ls /usr/bin | head
+[
+[[
+ascii
+awk
+basename
+bc
+blkdiscard
+bunzip2
+bzcat
+bzip2
+pika@pika:/# ip addr
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast qlen 1000
+    link/ether 52:54:00:12:34:56 brd ff:ff:ff:ff:ff:ff
+    inet 10.0.2.15/24 scope global eth0
+       valid_lft forever preferred_lft forever
+3: sit0@NONE: <NOARP> mtu 1480 qdisc noop qlen 1000
+    link/sit 0.0.0.0 brd 0.0.0.0
+pika@pika:/# cat /proc/cmdline
+console=ttyS0,115200 console=tty0 BOOT_IMAGE=/boot/vmlinuz console=tty0 console=ttyS0,115200 quiet loglevel=3
+pika@pika:/# echo PIKA_BOOT_TEST_OK
+PIKA_BOOT_TEST_OK
+pika@pika:/# poweroff -f
+pika@pika:/# [pika-init] poweroff requested, syncing filesystems...
+[   11.989633] reboot: Power down
