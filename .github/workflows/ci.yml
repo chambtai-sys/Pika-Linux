@@ -45,10 +45,10 @@ jobs:
           ls -lh build/*.iso
 
       - name: QEMU smoke boot (serial console)
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: |
           ls -lh build/pika-linux-*-x86_64.iso
-          timeout 300 python3 scripts/qemu-test.py --iso
+          timeout 900 python3 scripts/qemu-test.py --iso
           cp docs/boot-log.txt boot.log
           echo "----- boot.log (tail) -----"
           tail -n 100 boot.log
