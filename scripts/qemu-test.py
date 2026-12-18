@@ -70,6 +70,9 @@ def boot_serial(use_iso=True):
         # Wait for the actual shell prompt (MOTD appears before rcS finishes)
         if not wait_for(r"pika@pika:[^\n]*#", TIMEOUT):
             print("TIMEOUT waiting for shell"); ok = False
+            print("----- captured serial output (tail) -----")
+            print(text()[-4000:] or "(no serial output at all)")
+            print("------------------------------------------")
         time.sleep(1)
         for c in COMMANDS:
             before = len(text())
