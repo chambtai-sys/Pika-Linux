@@ -24,6 +24,12 @@ package manager. No Debian, Ubuntu, or Arch underneath.
 > no GUI, no Wi-Fi firmware, no systemd, no loadable kernel modules
 > (everything is built in), and releases are **unsigned**.
 
+## Trailer
+
+[![Watch the trailer](docs/trailer-poster.jpg)](docs/trailer.mp4)
+
+*Click the poster to watch — 50 seconds — from triple fault to CI green.*
+
 ## What it is
 
 - **Kernel:** Linux **6.12 LTS**, with a custom, deliberately tiny
