@@ -11,7 +11,8 @@ permissions:
 jobs:
   release:
     name: Build ISO and publish GitHub release
-    runs-on: ubuntu-latest
+    # ubuntu-latest (26.04 toolchain) kernel triple-faults in QEMU; 24.04 boots
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
 
     steps:
