@@ -22,7 +22,7 @@ These are **not** our code and are **not** covered by the MIT license.
 They are downloaded from upstream at build time (pinned versions, SHA256
 verified) and included in built images under their own licenses.
 
-| Component | Version in v0.1.0 | License | Upstream source |
+| Component | Version in v0.1.1 | License | Upstream source |
 | --- | --- | --- | --- |
 | Linux kernel | 6.12 LTS | GPL-2.0 (GPL-2.0-only, with the Linux syscall exception) | <https://kernel.org> — release tarballs at <https://cdn.kernel.org/pub/linux/kernel/> |
 | BusyBox | 1.36.1 | GPL-2.0 | <https://busybox.net> — sources at <https://busybox.net/downloads/> |

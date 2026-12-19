@@ -13,7 +13,7 @@ C init (`pika-init`, PID 1), root filesystem, and package manager
 download the pinned upstream kernel and BusyBox sources, verify their
 SHA256 checksums, compile them, and assemble the rootfs and ISO.
 
-Current release: **v0.1.0** (x86_64), ISO `pika-linux-0.1.0-x86_64.iso`,
+Current release: **v0.1.1** (x86_64), ISO `pika-linux-0.1.1-x86_64.iso`,
 bootable via GRUB on both BIOS and UEFI. It boots in QEMU to a shell
 with DHCP networking.
 
@@ -32,7 +32,7 @@ with DHCP networking.
 
 | | |
 | --- | --- |
-| Version | 0.1.0 |
+| Version | 0.1.1 |
 | Architecture | x86_64 |
 | Kernel | Linux 6.12 LTS, tiny custom config, all built-in |
 | Userland | BusyBox 1.36.1, static |

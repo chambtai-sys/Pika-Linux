@@ -15,11 +15,11 @@ package manager. No Debian, Ubuntu, or Arch underneath.
 [![CI](https://github.com/chambtai-sys/Pika-Linux/actions/workflows/ci.yml/badge.svg)](https://github.com/chambtai-sys/Pika-Linux/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Arch: x86_64](https://img.shields.io/badge/arch-x86__64-lightgrey.svg)](#download)
-[![Version: 0.1.0](https://img.shields.io/badge/version-0.1.0-orange.svg)](CHANGELOG.md)
+[![Version: 0.1.1](https://img.shields.io/badge/version-0.1.1-orange.svg)](CHANGELOG.md)
 
 </div>
 
-> **Status: v0.1.0 alpha.** Pika Linux boots in QEMU to a shell with DHCP
+> **Status: v0.1.1 alpha.** Pika Linux boots in QEMU to a shell with DHCP
 > networking. It is a learning / hobby distro and **not a daily driver yet**:
 > no GUI, no Wi-Fi firmware, no systemd, no loadable kernel modules
 > (everything is built in), and releases are **unsigned**.
@@ -39,7 +39,7 @@ package manager. No Debian, Ubuntu, or Arch underneath.
 - **Installer:** `pika-install` — ⚠️ **test on a disk image only**, never
   on a host disk you care about (see [Installer](#installer)).
 - **Boot:** GRUB, both **BIOS and UEFI**, from a single ISO:
-  `pika-linux-0.1.0-x86_64.iso` (x86_64 only for now).
+  `pika-linux-0.1.1-x86_64.iso` (x86_64 only for now).
 
 ### Honest scope: what "from scratch" means here
 
@@ -78,10 +78,10 @@ Grab the ISO from
 [GitHub Releases](https://github.com/chambtai-sys/Pika-Linux/releases):
 
 ```text
-pika-linux-0.1.0-x86_64.iso
+pika-linux-0.1.1-x86_64.iso
 ```
 
-Releases are **unsigned** in v0.1.0 — verify the published SHA256 checksum
+Releases are **unsigned** in v0.1.1 — verify the published SHA256 checksum
 against your download before booting it, and only run it in a VM or on
 hardware you can afford to wipe.
 
@@ -90,13 +90,13 @@ hardware you can afford to wipe.
 Graphical window:
 
 ```sh
-qemu-system-x86_64 -cdrom pika-linux-0.1.0-x86_64.iso -m 512M
+qemu-system-x86_64 -cdrom pika-linux-0.1.1-x86_64.iso -m 512M
 ```
 
 Serial console variant (useful for logging / headless testing):
 
 ```sh
-qemu-system-x86_64 -cdrom pika-linux-0.1.0-x86_64.iso -m 512M \
+qemu-system-x86_64 -cdrom pika-linux-0.1.1-x86_64.iso -m 512M \
   -nographic -serial mon:stdio
 ```
 
@@ -122,7 +122,7 @@ cd Pika-Linux
 ```
 
 `./build.sh` runs the full pipeline and leaves the ISO at
-`build/pika-linux-0.1.0-x86_64.iso`. In outline, the stages are:
+`build/pika-linux-0.1.1-x86_64.iso`. In outline, the stages are:
 
 1. **Fetch** — download the pinned upstream Linux 6.12 LTS and
    BusyBox 1.36.1 sources.
@@ -135,7 +135,7 @@ cd Pika-Linux
 6. **Rootfs** — assemble the initramfs root filesystem from BusyBox, our
    tools, and the rootfs overlay.
 7. **ISO** — package kernel + initramfs into a bootable GRUB ISO
-   (BIOS + UEFI): `pika-linux-0.1.0-x86_64.iso`.
+   (BIOS + UEFI): `pika-linux-0.1.1-x86_64.iso`.
 
 See [`docs/architecture.md`](docs/architecture.md) for the boot flow,
 rootfs layout, and build stages in more detail.
@@ -144,7 +144,7 @@ rootfs layout, and build stages in more detail.
 
 ```text
 +--------------------------------------------------------------+
-|  pika-linux-0.1.0-x86_64.iso  (GRUB, BIOS + UEFI)           |
+|  pika-linux-0.1.1-x86_64.iso  (GRUB, BIOS + UEFI)           |
 |                                                              |
 |   GRUB  -->  Linux 6.12 LTS kernel (tiny config, built-in)   |
 |                    |                                         |
@@ -182,13 +182,13 @@ Packages are `<name>-<version>.tar.gz` files containing a `manifest`
 and a `payload/` tree mirroring `/`; a `.sha256` sidecar, when present,
 is verified before install.
 
-> Note: v0.1.0 ships example packages only. A larger package set is on the
+> Note: v0.1.1 ships example packages only. A larger package set is on the
 > [roadmap](#roadmap).
 
 ## Installer
 
 > [!WARNING]
-> `pika-install` writes to a disk. In v0.1.0, **only test it on a disk
+> `pika-install` writes to a disk. In v0.1.1, **only test it on a disk
 > image** (for example a QEMU disk image file) — never point it at a host
 > disk, and never run it on a machine whose data you care about. There is
 > no undo.
@@ -198,7 +198,7 @@ installer from the live ISO:
 
 ```sh
 qemu-img create -f qcow2 pika-test.img 2G
-qemu-system-x86_64 -cdrom pika-linux-0.1.0-x86_64.iso -m 512M \
+qemu-system-x86_64 -cdrom pika-linux-0.1.1-x86_64.iso -m 512M \
   -drive file=pika-test.img,format=qcow2
 # inside Pika Linux (target disk must be given explicitly;
 # --dry-run prints the plan and touches nothing):
@@ -208,13 +208,13 @@ pika-install /dev/sda
 
 ## Roadmap
 
-Ideas under consideration — none of these are in v0.1.0, and order/timing
+Ideas under consideration — none of these are in v0.1.1, and order/timing
 may change:
 
 - [ ] Loadable kernel modules (today everything is built in)
 - [ ] More packages for `pika-pkg`, beyond the examples
-- [ ] Signed releases (v0.1.0 is unsigned)
-- [ ] ARM64 build (v0.1.0 is x86_64 only)
+- [ ] Signed releases (v0.1.1 is unsigned)
+- [ ] ARM64 build (v0.1.1 is x86_64 only)
 - [ ] A GUI? (exploratory — no promises)
 
 ## Licenses

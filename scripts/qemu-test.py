@@ -8,7 +8,7 @@ via QEMU monitor screendump on a second VGA boot.
 import os, re, socket, subprocess, sys, threading, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ISO = os.path.join(ROOT, "build/pika-linux-0.1.0-x86_64.iso")
+ISO = os.path.join(ROOT, "build/pika-linux-0.1.1-x86_64.iso")
 LOG = os.path.join(ROOT, "docs/boot-log.txt")
 SHOT = os.path.join(ROOT, "docs/screenshots/qemu-boot.png")
 TIMEOUT = int(os.environ.get("PIKA_BOOT_TIMEOUT", "300"))  # CI runners have no KVM; TCG boot is slow

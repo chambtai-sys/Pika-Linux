@@ -118,7 +118,7 @@ static void print_file(const char *path)
 static void print_banner(void)
 {
     puts("");
-    puts("  /\\_/\\   Pika Linux 0.1.0");
+    puts("  /\\_/\\   Pika Linux 0.1.1");
     puts(" ( o.o )  tiny, friendly, yours");
     puts("  > ^ <");
     puts("");

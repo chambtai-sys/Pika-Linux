@@ -1,6 +1,6 @@
 NAME="Pika Linux"
 ID=pika
-VERSION="0.1.0"
-VERSION_ID=0.1.0
-PRETTY_NAME="Pika Linux 0.1.0"
+VERSION="0.1.1"
+VERSION_ID=0.1.1
+PRETTY_NAME="Pika Linux 0.1.1"
 HOME_URL=https://github.com/chambtai-sys/Pika-Linux

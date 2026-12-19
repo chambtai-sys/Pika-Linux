@@ -1,10 +1,10 @@
 # AGENTS.md — instructions for AI agents working on Pika Linux
 
-Pika Linux is a from-scratch, tiny x86_64 Linux distro (v0.1.0 alpha):
+Pika Linux is a from-scratch, tiny x86_64 Linux distro (v0.1.1 alpha):
 custom Linux 6.12 LTS kernel with a tiny config, static BusyBox 1.36.1
 userland, our own C init (`pika-init`, PID 1), initramfs rootfs,
 `pika-pkg` package manager, `pika-install` installer, GRUB BIOS+UEFI ISO
-(`pika-linux-0.1.0-x86_64.iso`), QEMU-verified.
+(`pika-linux-0.1.1-x86_64.iso`), QEMU-verified.
 
 ## Build
 
@@ -33,13 +33,13 @@ verification, and do not unpin versions without updating the checksums.
 Boot the ISO in QEMU and confirm it reaches a shell:
 
 ```sh
-qemu-system-x86_64 -cdrom pika-linux-0.1.0-x86_64.iso -m 512M
+qemu-system-x86_64 -cdrom pika-linux-0.1.1-x86_64.iso -m 512M
 ```
 
 Serial variant for scripted smoke tests / boot-log capture:
 
 ```sh
-qemu-system-x86_64 -cdrom pika-linux-0.1.0-x86_64.iso -m 512M \
+qemu-system-x86_64 -cdrom pika-linux-0.1.1-x86_64.iso -m 512M \
   -nographic -serial mon:stdio
 ```
 

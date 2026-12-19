@@ -2,7 +2,7 @@
 
 ## Status: alpha, unsigned
 
-Pika Linux v0.1.0 is an **alpha** hobby/learning distro. Please treat it
+Pika Linux v0.1.1 is an **alpha** hobby/learning distro. Please treat it
 accordingly:
 
 - It is **not a daily driver** and has not had a security audit.
@@ -18,7 +18,7 @@ accordingly:
 
 ## Supported versions
 
-Only the latest release (currently 0.1.0) is supported. There are no
+Only the latest release (currently 0.1.1) is supported. There are no
 security backports to older versions.
 
 ## Reporting a vulnerability

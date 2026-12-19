@@ -1,9 +1,9 @@
 # Pika Linux architecture
 
-Pika Linux v0.1.0 is a tiny, from-scratch x86_64 distro: custom
+Pika Linux v0.1.1 is a tiny, from-scratch x86_64 distro: custom
 Linux 6.12 LTS kernel, static BusyBox 1.36.1 userland, our own C init
 (`pika-init`), initramfs rootfs, `pika-pkg` package manager, and a
-GRUB BIOS+UEFI ISO (`pika-linux-0.1.0-x86_64.iso`). There is no
+GRUB BIOS+UEFI ISO (`pika-linux-0.1.1-x86_64.iso`). There is no
 Debian/Ubuntu/Arch base and no debootstrap; the build scripts download
 the pinned upstream kernel and BusyBox sources, verify their SHA256
 checksums, compile them, and assemble the rootfs and ISO.
@@ -37,7 +37,7 @@ Step by step:
    needed is built in; there is no module loading, so the kernel either
    has a driver compiled in or it doesn't have it at all.
 3. **Initramfs rootfs** — the kernel unpacks the initramfs and uses it
-   as the root filesystem. In v0.1.0 the system runs from this
+   as the root filesystem. In v0.1.1 the system runs from this
    initramfs; there is no separate on-disk root filesystem in the live
    ISO.
 4. **`pika-init` (PID 1)** — our own small C init program takes over as
@@ -48,7 +48,7 @@ Step by step:
 6. **Shell** — a login/shell from static BusyBox 1.36.1, as user `pika`
    or `root`. From here, `pika-pkg` manages (example) packages and
    `pika-install` can install to a disk — **disk image only** in
-   v0.1.0 testing.
+   v0.1.1 testing.
 
 ## Rootfs layout
 
@@ -74,7 +74,7 @@ binary, our compiled tools, and our rootfs overlay. In outline:
 `-- tmp/                  temporary files
 ```
 
-Exact contents may grow between releases; the invariants for v0.1.0
+Exact contents may grow between releases; the invariants for v0.1.1
 are: initramfs root, `pika-init` as PID 1, BusyBox userland, hostname
 `pika`, users `pika` and `root`, DHCP networking.
 
@@ -98,15 +98,15 @@ README for the dependency list). The stages are:
    archive.
 7. **ISO** — package kernel + initramfs with GRUB into a single
    bootable ISO for BIOS and UEFI:
-   `pika-linux-0.1.0-x86_64.iso`.
+   `pika-linux-0.1.1-x86_64.iso`.
 
 CI runs the same build on every push/PR, then smoke-boots the ISO in
 QEMU over the serial console and checks that it reaches a shell prompt
 with the Pika `os-release` identity. Tagging `v*` runs the release
 workflow, which builds the ISO, generates its SHA256 checksum, and
-publishes a GitHub release. Releases are unsigned in v0.1.0.
+publishes a GitHub release. Releases are unsigned in v0.1.1.
 
-## Design constraints (v0.1.0)
+## Design constraints (v0.1.1)
 
 - **Tiny and built-in:** small kernel config, no loadable modules, one
   static BusyBox binary for the userland.

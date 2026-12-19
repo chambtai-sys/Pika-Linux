@@ -2,12 +2,12 @@
 
 ## What is Pika Linux?
 
-A from-scratch, tiny Linux distribution (v0.1.0, x86_64): a custom
+A from-scratch, tiny Linux distribution (v0.1.1, x86_64): a custom
 Linux 6.12 LTS kernel with a tiny configuration, a static
 BusyBox 1.36.1 userland, our own C init (`pika-init`, PID 1), an
 initramfs root filesystem, a tiny package manager (`pika-pkg`, with
 example packages), DHCP networking, and a GRUB BIOS+UEFI ISO
-(`pika-linux-0.1.0-x86_64.iso`). It is QEMU-verified: it boots in QEMU
+(`pika-linux-0.1.1-x86_64.iso`). It is QEMU-verified: it boots in QEMU
 to a shell.
 
 ## What does "from scratch" mean here? Did you write a kernel?
@@ -23,7 +23,7 @@ upstream open-source projects used under their own licenses.
 
 ## Is it a daily driver?
 
-No. v0.1.0 is an alpha for learning and experimentation. Run it in
+No. v0.1.1 is an alpha for learning and experimentation. Run it in
 QEMU, or on throwaway hardware only.
 
 ## What doesn't it have?
@@ -32,23 +32,23 @@ QEMU, or on throwaway hardware only.
 - No Wi-Fi firmware (wired / QEMU virtual networking via DHCP works).
 - No systemd — `pika-init` is the init system.
 - No loadable kernel modules — all drivers are built into the kernel.
-- No signed releases — v0.1.0 is unsigned; verify the published SHA256
+- No signed releases — v0.1.1 is unsigned; verify the published SHA256
   checksum.
 - x86_64 only — no ARM64 build yet (it's on the roadmap).
 
 ## How do I run it?
 
-Download `pika-linux-0.1.0-x86_64.iso` from GitHub Releases and boot
+Download `pika-linux-0.1.1-x86_64.iso` from GitHub Releases and boot
 it in QEMU:
 
 ```sh
-qemu-system-x86_64 -cdrom pika-linux-0.1.0-x86_64.iso -m 512M
+qemu-system-x86_64 -cdrom pika-linux-0.1.1-x86_64.iso -m 512M
 ```
 
 Serial console variant:
 
 ```sh
-qemu-system-x86_64 -cdrom pika-linux-0.1.0-x86_64.iso -m 512M \
+qemu-system-x86_64 -cdrom pika-linux-0.1.1-x86_64.iso -m 512M \
   -nographic -serial mon:stdio
 ```
 
@@ -57,7 +57,7 @@ scratch.
 
 ## How do I install packages?
 
-With `pika-pkg`, our tiny package manager. v0.1.0 ships example
+With `pika-pkg`, our tiny package manager. v0.1.1 ships example
 packages (`hello-pika`, `pika-motd`, `pika-tools`) so you can see how
 packaging works: `pika-pkg search` lists available packages,
 `pika-pkg install <name>` installs one, `pika-pkg list` shows what's
@@ -67,7 +67,7 @@ roadmap.
 
 ## Can I install it to disk?
 
-`pika-install` exists, but in v0.1.0 you should **only test it on a
+`pika-install` exists, but in v0.1.1 you should **only test it on a
 disk image** (for example a QEMU disk image file). Never point it at
 a host disk — there is no undo.
 

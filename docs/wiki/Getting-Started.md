@@ -1,12 +1,12 @@
 # Getting Started
 
-Pika Linux v0.1.0 is an alpha, x86_64-only distro that boots in QEMU to
+Pika Linux v0.1.1 is an alpha, x86_64-only distro that boots in QEMU to
 a shell with DHCP networking. This page covers downloading the ISO,
 running it, and building it from scratch.
 
 ## Download the ISO
 
-Grab `pika-linux-0.1.0-x86_64.iso` from the project's GitHub Releases
+Grab `pika-linux-0.1.1-x86_64.iso` from the project's GitHub Releases
 page.
 
 Releases are **unsigned** — verify the published SHA256 checksum
@@ -18,13 +18,13 @@ hardware you can afford to wipe.
 Graphical window:
 
 ```sh
-qemu-system-x86_64 -cdrom pika-linux-0.1.0-x86_64.iso -m 512M
+qemu-system-x86_64 -cdrom pika-linux-0.1.1-x86_64.iso -m 512M
 ```
 
 Serial console variant (useful for logging / headless testing):
 
 ```sh
-qemu-system-x86_64 -cdrom pika-linux-0.1.0-x86_64.iso -m 512M \
+qemu-system-x86_64 -cdrom pika-linux-0.1.1-x86_64.iso -m 512M \
   -nographic -serial mon:stdio
 ```
 
@@ -50,7 +50,7 @@ in QEMU that means the virtual NIC gets an address automatically.
 
 ## Installer (disk image only!)
 
-> **Warning:** `pika-install` writes to a disk. In v0.1.0, **only test
+> **Warning:** `pika-install` writes to a disk. In v0.1.1, **only test
 > it on a disk image** — never point it at a host disk, and never run
 > it on a machine whose data you care about. There is no undo.
 
@@ -59,7 +59,7 @@ live ISO:
 
 ```sh
 qemu-img create -f qcow2 pika-test.img 2G
-qemu-system-x86_64 -cdrom pika-linux-0.1.0-x86_64.iso -m 512M \
+qemu-system-x86_64 -cdrom pika-linux-0.1.1-x86_64.iso -m 512M \
   -drive file=pika-test.img,format=qcow2
 # inside Pika Linux (explicit target; --dry-run touches nothing):
 pika-install --dry-run /dev/sda
@@ -90,7 +90,7 @@ BusyBox 1.36.1 sources, verifies their SHA256 checksums, compiles the
 kernel (tiny custom config, all built-in) and static BusyBox, compiles
 our own tools (`pika-init` and friends), assembles the initramfs
 rootfs, and packages everything into the GRUB BIOS+UEFI ISO at
-`build/pika-linux-0.1.0-x86_64.iso`. There is no Debian/Ubuntu/Arch base and
+`build/pika-linux-0.1.1-x86_64.iso`. There is no Debian/Ubuntu/Arch base and
 no debootstrap involved.
 
 See [[FAQ]] for what works, what doesn't, and licensing, and

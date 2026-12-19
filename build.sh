@@ -9,7 +9,7 @@ DL="$BUILD/downloads"
 SRC="$BUILD/src"
 ROOTFS="$BUILD/rootfs"
 JOBS="${JOBS:-2}"
-VERSION="0.1.0"
+VERSION="0.1.1"
 ISO="$BUILD/pika-linux-$VERSION-x86_64.iso"
 mkdir -p "$DL" "$SRC" "$BUILD/logs"
 # shellcheck disable=SC1091
@@ -162,7 +162,7 @@ set default=0
 serial --speed=115200
 terminal_input serial console
 terminal_output serial console
-menuentry "Pika Linux 0.1.0" {
+menuentry "Pika Linux 0.1.1" {
     if [ "\$grub_platform" = "efi" ]; then
         echo PIKA_GRUB_LOADING_KERNEL_EFI
         linux /boot/vmlinuz $kernel_args
@@ -176,7 +176,7 @@ menuentry "Pika Linux 0.1.0" {
     fi
     echo PIKA_GRUB_BOOTING
 }
-menuentry "Pika Linux 0.1.0 (serial console)" {
+menuentry "Pika Linux 0.1.1 (serial console)" {
     if [ "\$grub_platform" = "efi" ]; then
         echo PIKA_GRUB_LOADING_KERNEL_EFI
         linux /boot/vmlinuz console=ttyS0,115200 loglevel=7
@@ -190,7 +190,7 @@ menuentry "Pika Linux 0.1.0 (serial console)" {
     fi
     echo PIKA_GRUB_BOOTING
 }
-menuentry "Pika Linux 0.1.0 (verbose)" {
+menuentry "Pika Linux 0.1.1 (verbose)" {
     if [ "\$grub_platform" = "efi" ]; then
         echo PIKA_GRUB_LOADING_KERNEL_EFI
         linux /boot/vmlinuz console=tty0 loglevel=7

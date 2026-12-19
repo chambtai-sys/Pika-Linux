@@ -37,13 +37,13 @@ sudo apt install -y bc bison flex libelf-dev libdw-dev libssl-dev xorriso \
 Boot the result in QEMU:
 
 ```sh
-qemu-system-x86_64 -cdrom pika-linux-0.1.0-x86_64.iso -m 512M
+qemu-system-x86_64 -cdrom pika-linux-0.1.1-x86_64.iso -m 512M
 ```
 
 Serial console variant (handy for capturing a boot log):
 
 ```sh
-qemu-system-x86_64 -cdrom pika-linux-0.1.0-x86_64.iso -m 512M \
+qemu-system-x86_64 -cdrom pika-linux-0.1.1-x86_64.iso -m 512M \
   -nographic -serial mon:stdio
 ```
 
