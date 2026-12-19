@@ -63,7 +63,8 @@ jobs:
           set +e
           timeout 120 qemu-system-x86_64 -m 512M \
             -cdrom build/pika-linux-0.1.0-x86_64.iso -boot d \
-            -display none -serial file:serial-raw.log -monitor none \
+            -display none -serial file:serial-raw.log -monitor none -no-reboot \
+            -d guest_errors,cpu_reset -D qemu-debug.log \
             -netdev user,id=net0 -device e1000,netdev=net0
           echo "qemu exit: $?"
           sed -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\r/\n/g' serial-raw.log \
@@ -90,6 +91,8 @@ jobs:
           else
             echo "RESULT: NO serial output at all (GRUB never started)"
           fi
+          echo "===== QEMU GUEST ERRORS / CPU RESETS ====="
+          grep -aiE "triple|fault|reset|error|invalid|exception" qemu-debug.log | head -n 50 || echo "(none)"
           echo "===== CLEAN SERIAL LOG (tail 200) ====="
           tail -n 200 serial-clean.log
           grep -aq "pika@pika" serial-clean.log
@@ -102,5 +105,6 @@ jobs:
           path: |
             serial-raw.log
             serial-clean.log
+            qemu-debug.log
           if-no-files-found: warn
           retention-days: 14
