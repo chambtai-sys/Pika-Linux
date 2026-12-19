@@ -1,0 +1,106 @@
+name: Boot diagnose
+
+# Catches the ACTUAL GRUB/kernel boot error on CI runners:
+# builds the ISO with GRUB debug + PIKA_GRUB_* stage markers, boots it
+# in QEMU over serial, strips ANSI, and prints the exact error lines
+# and which stage failed (menu -> kernel load -> initrd -> boot -> shell).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "build.sh"
+      - ".github/workflows/boot-diagnose.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    name: Catch the actual boot error
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Cache downloaded upstream sources
+        uses: actions/cache@v4
+        with:
+          path: build/downloads
+          key: pika-downloads-${{ hashFiles('build.sh', 'versions.env') }}
+          restore-keys: |
+            pika-downloads-
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison flex libelf-dev libdw-dev libssl-dev xorriso \
+            grub-pc-bin grub-efi-amd64-bin mtools qemu-system-x86 cpio \
+            build-essential curl xz-utils
+          grub-mkrescue --version
+          qemu-system-x86_64 --version
+
+      - name: Build ISO with GRUB debug markers
+        timeout-minutes: 20
+        env:
+          JOBS: "4"
+          PIKA_GRUB_DEBUG: "1"
+        run: |
+          chmod +x ./build.sh
+          ./build.sh
+          ls -lh build/*.iso
+          echo "----- generated grub.cfg -----"
+          cat build/iso/boot/grub/grub.cfg
+          echo "------------------------------"
+
+      - name: Boot in QEMU and catch the actual error
+        timeout-minutes: 10
+        run: |
+          set +e
+          timeout 120 qemu-system-x86_64 -m 512M \
+            -cdrom build/pika-linux-0.1.0-x86_64.iso -boot d \
+            -display none -serial file:serial-raw.log -monitor none \
+            -netdev user,id=net0 -device e1000,netdev=net0
+          echo "qemu exit: $?"
+          sed -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\r/\n/g' serial-raw.log \
+            | tr -s '\n' > serial-clean.log
+          echo "===== STAGE MARKERS ====="
+          grep -aE "PIKA_GRUB_|Welcome to Pika|pika@pika" serial-clean.log \
+            || echo "(no stage markers seen)"
+          echo "===== GRUB / KERNEL ERRORS ====="
+          grep -aiE "error:|error |failed|not found|no such|invalid|unknown command|can't|panic" \
+            serial-clean.log || echo "(no explicit error lines)"
+          echo "===== DIAGNOSIS ====="
+          if grep -aq "pika@pika" serial-clean.log; then
+            echo "RESULT: BOOT OK - shell reached"
+          elif grep -aq "PIKA_GRUB_BOOTING" serial-clean.log; then
+            echo "RESULT: kernel+initrd loaded, boot started, shell NOT reached (kernel/init problem)"
+          elif grep -aq "PIKA_GRUB_KERNEL_OK_LOADING_INITRD" serial-clean.log; then
+            echo "RESULT: kernel loaded, INITRD load failed (see errors above)"
+          elif grep -aq "PIKA_GRUB_LOADING_KERNEL" serial-clean.log; then
+            echo "RESULT: KERNEL load failed in GRUB (see errors above)"
+          elif grep -aq "GNU GRUB" serial-clean.log; then
+            echo "RESULT: GRUB menu shown but entry never executed / returned to menu"
+          elif [ -s serial-clean.log ]; then
+            echo "RESULT: serial output exists but no GRUB menu (firmware/ISO problem)"
+          else
+            echo "RESULT: NO serial output at all (GRUB never started)"
+          fi
+          echo "===== CLEAN SERIAL LOG (tail 200) ====="
+          tail -n 200 serial-clean.log
+          grep -aq "pika@pika" serial-clean.log
+
+      - name: Upload serial logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pika-boot-diagnose-logs
+          path: |
+            serial-raw.log
+            serial-clean.log
+          if-no-files-found: warn
+          retention-days: 14
