@@ -66,7 +66,7 @@ jobs:
         run: |
           set +e
           timeout 120 qemu-system-x86_64 -m 512M \
-            -cdrom build/pika-linux-0.1.0-x86_64.iso -boot d \
+            -cdrom build/pika-linux-0.1.1-x86_64.iso -boot d \
             -display none -serial file:serial-raw.log -monitor none -no-reboot \
             -d guest_errors,cpu_reset -D qemu-debug.log \
             -netdev user,id=net0 -device e1000,netdev=net0
