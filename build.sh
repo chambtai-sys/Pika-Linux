@@ -156,16 +156,31 @@ serial --speed=115200
 terminal_input serial console
 terminal_output serial console
 menuentry "Pika Linux 0.1.0" {
-    linux /boot/vmlinuz console=tty0 console=ttyS0,115200 quiet loglevel=3
-    initrd /boot/initramfs.cpio.gz
+    if [ "$grub_platform" = "efi" ]; then
+        linux /boot/vmlinuz console=tty0 console=ttyS0,115200 quiet loglevel=3
+        initrd /boot/initramfs.cpio.gz
+    else
+        linux16 /boot/vmlinuz console=tty0 console=ttyS0,115200 quiet loglevel=3
+        initrd16 /boot/initramfs.cpio.gz
+    fi
 }
 menuentry "Pika Linux 0.1.0 (serial console)" {
-    linux /boot/vmlinuz console=ttyS0,115200 loglevel=7
-    initrd /boot/initramfs.cpio.gz
+    if [ "$grub_platform" = "efi" ]; then
+        linux /boot/vmlinuz console=ttyS0,115200 loglevel=7
+        initrd /boot/initramfs.cpio.gz
+    else
+        linux16 /boot/vmlinuz console=ttyS0,115200 loglevel=7
+        initrd16 /boot/initramfs.cpio.gz
+    fi
 }
 menuentry "Pika Linux 0.1.0 (verbose)" {
-    linux /boot/vmlinuz console=tty0 loglevel=7
-    initrd /boot/initramfs.cpio.gz
+    if [ "$grub_platform" = "efi" ]; then
+        linux /boot/vmlinuz console=tty0 loglevel=7
+        initrd /boot/initramfs.cpio.gz
+    else
+        linux16 /boot/vmlinuz console=tty0 loglevel=7
+        initrd16 /boot/initramfs.cpio.gz
+    fi
 }
 EOF
   grub-mkrescue -o "$ISO" "$iso" -- -volid PIKA_LINUX 2>&1 | tail -3
