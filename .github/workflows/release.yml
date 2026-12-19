@@ -76,8 +76,14 @@ jobs:
           and licenses (our code MIT; kernel and BusyBox GPL-2.0; GRUB
           GPL-3.0).
           EOF
-          gh release create "${TAG}" \
-            build/pika-linux-*-x86_64.iso \
-            SHA256SUMS.txt \
-            --title "Pika Linux ${TAG}" \
-            --notes-file release-notes.md
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" \
+              build/pika-linux-*-x86_64.iso \
+              SHA256SUMS.txt --clobber
+          else
+            gh release create "${TAG}" \
+              build/pika-linux-*-x86_64.iso \
+              SHA256SUMS.txt \
+              --title "Pika Linux ${TAG}" \
+              --notes-file release-notes.md
+          fi
