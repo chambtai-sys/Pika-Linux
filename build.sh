@@ -152,7 +152,9 @@ make_iso() {
   cat >"$iso/boot/grub/grub.cfg" <<'EOF'
 set timeout=3
 set default=0
-insmod all_video
+serial --speed=115200
+terminal_input serial console
+terminal_output serial console
 menuentry "Pika Linux 0.1.0" {
     linux /boot/vmlinuz console=tty0 console=ttyS0,115200 quiet loglevel=3
     initrd /boot/initramfs.cpio.gz
