@@ -149,38 +149,56 @@ make_iso() {
   rm -rf "$iso"; mkdir -p "$iso/boot/grub"
   cp "$BUILD/vmlinuz" "$iso/boot/vmlinuz"
   cp "$BUILD/initramfs.cpio.gz" "$iso/boot/initramfs.cpio.gz"
-  cat >"$iso/boot/grub/grub.cfg" <<'EOF'
+  grub_debug=""
+  [ "${PIKA_GRUB_DEBUG:-0}" = "1" ] && grub_debug="set debug=linux,loader,scripting,fs,iso9660"
+  cat >"$iso/boot/grub/grub.cfg" <<EOF
+$grub_debug
 set timeout=3
 set default=0
 serial --speed=115200
 terminal_input serial console
 terminal_output serial console
 menuentry "Pika Linux 0.1.0" {
-    if [ "$grub_platform" = "efi" ]; then
+    if [ "\$grub_platform" = "efi" ]; then
+        echo PIKA_GRUB_LOADING_KERNEL_EFI
         linux /boot/vmlinuz console=tty0 console=ttyS0,115200 quiet loglevel=3
+        echo PIKA_GRUB_KERNEL_OK_LOADING_INITRD
         initrd /boot/initramfs.cpio.gz
     else
+        echo PIKA_GRUB_LOADING_KERNEL_BIOS
         linux16 /boot/vmlinuz console=tty0 console=ttyS0,115200 quiet loglevel=3
+        echo PIKA_GRUB_KERNEL_OK_LOADING_INITRD
         initrd16 /boot/initramfs.cpio.gz
     fi
+    echo PIKA_GRUB_BOOTING
 }
 menuentry "Pika Linux 0.1.0 (serial console)" {
-    if [ "$grub_platform" = "efi" ]; then
+    if [ "\$grub_platform" = "efi" ]; then
+        echo PIKA_GRUB_LOADING_KERNEL_EFI
         linux /boot/vmlinuz console=ttyS0,115200 loglevel=7
+        echo PIKA_GRUB_KERNEL_OK_LOADING_INITRD
         initrd /boot/initramfs.cpio.gz
     else
+        echo PIKA_GRUB_LOADING_KERNEL_BIOS
         linux16 /boot/vmlinuz console=ttyS0,115200 loglevel=7
+        echo PIKA_GRUB_KERNEL_OK_LOADING_INITRD
         initrd16 /boot/initramfs.cpio.gz
     fi
+    echo PIKA_GRUB_BOOTING
 }
 menuentry "Pika Linux 0.1.0 (verbose)" {
-    if [ "$grub_platform" = "efi" ]; then
+    if [ "\$grub_platform" = "efi" ]; then
+        echo PIKA_GRUB_LOADING_KERNEL_EFI
         linux /boot/vmlinuz console=tty0 loglevel=7
+        echo PIKA_GRUB_KERNEL_OK_LOADING_INITRD
         initrd /boot/initramfs.cpio.gz
     else
+        echo PIKA_GRUB_LOADING_KERNEL_BIOS
         linux16 /boot/vmlinuz console=tty0 loglevel=7
+        echo PIKA_GRUB_KERNEL_OK_LOADING_INITRD
         initrd16 /boot/initramfs.cpio.gz
     fi
+    echo PIKA_GRUB_BOOTING
 }
 EOF
   grub-mkrescue -o "$ISO" "$iso" -- -volid PIKA_LINUX 2>&1 | tail -3
