@@ -67,7 +67,7 @@ jobs:
           > SHA256 checksum in \`SHA256SUMS.txt\` and run it in QEMU:
           >
           > \`\`\`sh
-          > qemu-system-x86_64 -cdrom pika-linux-0.1.0-x86_64.iso -m 512M
+          > qemu-system-x86_64 -cdrom pika-linux-0.1.1-x86_64.iso -m 512M
           > \`\`\`
           >
           > \`pika-install\` must only be tested on a disk image, never on
