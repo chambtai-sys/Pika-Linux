@@ -150,7 +150,11 @@ make_iso() {
   cp "$BUILD/vmlinuz" "$iso/boot/vmlinuz"
   cp "$BUILD/initramfs.cpio.gz" "$iso/boot/initramfs.cpio.gz"
   grub_debug=""
-  [ "${PIKA_GRUB_DEBUG:-0}" = "1" ] && grub_debug="set debug=linux,loader,scripting,fs,iso9660"
+  kernel_args="console=tty0 console=ttyS0,115200 quiet loglevel=3"
+  if [ "${PIKA_GRUB_DEBUG:-0}" = "1" ]; then
+    grub_debug="set debug=linux,loader,scripting,fs,iso9660"
+    kernel_args="console=ttyS0,115200 loglevel=7 earlyprintk=serial,ttyS0,115200 printk.time=1 panic=0"
+  fi
   cat >"$iso/boot/grub/grub.cfg" <<EOF
 $grub_debug
 set timeout=3
@@ -161,12 +165,12 @@ terminal_output serial console
 menuentry "Pika Linux 0.1.0" {
     if [ "\$grub_platform" = "efi" ]; then
         echo PIKA_GRUB_LOADING_KERNEL_EFI
-        linux /boot/vmlinuz console=tty0 console=ttyS0,115200 quiet loglevel=3
+        linux /boot/vmlinuz $kernel_args
         echo PIKA_GRUB_KERNEL_OK_LOADING_INITRD
         initrd /boot/initramfs.cpio.gz
     else
         echo PIKA_GRUB_LOADING_KERNEL_BIOS
-        linux16 /boot/vmlinuz console=tty0 console=ttyS0,115200 quiet loglevel=3
+        linux16 /boot/vmlinuz $kernel_args
         echo PIKA_GRUB_KERNEL_OK_LOADING_INITRD
         initrd16 /boot/initramfs.cpio.gz
     fi
